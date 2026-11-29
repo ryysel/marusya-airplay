@@ -3,9 +3,11 @@
 Музыка с iPhone, iPad и Mac на колонках VK: **Капсула 2019**, **Капсула Мини на Alpine** и **Капсула Мини на родной прошивке**.
 Приёмник работает рядом с существующей системой — этот проект **не прошивает и не взламывает колонку**.
 
-**[Скачать v1.6.1](https://github.com/ryysel/capsula-mini-airplay2/releases/tag/v1.6.1)** · [Примечания к релизу](docs/RELEASE_1_6_1.md).
+**[Скачать v1.6.2](https://github.com/ryysel/marusya-airplay/releases/tag/v1.6.2)** · [Примечания к релизу](docs/RELEASE_1_6_2.md).
 
 На стоковых Капсулах при выборе колонки в AirPlay кольцо светится серым до начала трека. Громкость можно изменить с телефона ещё до Play; после начала музыки возвращается оформление по обложке.
+
+На Капсуле 2019 и стоковой Мини громкость AirPlay теперь следует шкале Яндекс Станции Мини 2: −15 дБ дают 60% штатной громкости. При нажатии кнопок положение ползунка рассчитывается по обратной кривой. Вариант на Alpine использует прежнюю шкалу.
 
 ## Возможности
 
@@ -39,11 +41,11 @@
 
 ## Скачать
 
-Готовые архивы: **[v1.6.1](https://github.com/ryysel/capsula-mini-airplay2/releases/tag/v1.6.1)**.
+Готовые архивы: **[v1.6.2](https://github.com/ryysel/marusya-airplay/releases/tag/v1.6.2)**.
 
-- Для одной модели: `capsula-airplay-capsula-2019-1.6.1.tar.gz`, `capsula-airplay-mini-stock-1.6.1.tar.gz` или `capsula-airplay-mini-a113x-1.6.1.tar.gz` (Alpine). Распакуйте и перейдите в каталог с `install.sh`.
-- `capsula-airplay-v1.6.1.tar.gz` — все три пакета, исходники и установщики.
-- `capsula-airplay-mini-windows-v1.6.1.zip` — мастер установки **для Мини на Alpine** с Windows.
+- Для одной модели: `capsula-airplay-capsula-2019-1.6.2.tar.gz`, `capsula-airplay-mini-stock-1.6.2.tar.gz` или `capsula-airplay-mini-a113x-1.6.2.tar.gz` (Alpine). Распакуйте и перейдите в каталог с `install.sh`.
+- `capsula-airplay-v1.6.2.tar.gz` — все три пакета, исходники и установщики.
+- `capsula-airplay-mini-windows-v1.6.2.zip` — мастер установки **для Мини на Alpine** с Windows.
 - `SHA256SUMS.release` рядом с архивами — контрольные суммы загрузок.
 
 Оставьте запас места под резервную копию. Размеры из [отчёта о сжатии v1.5.4](docs/SIZE_20261115.md) исторические и не описывают размер текущего релиза. Копия `voice-agent` готовится из `/rom` на самой колонке, а не поставляется в архиве.
@@ -51,9 +53,9 @@
 Исходники и готовые бинарники также доступны через Git:
 
 ```sh
-git clone https://github.com/ryysel/capsula-mini-airplay2.git
-cd capsula-mini-airplay2
-git switch --detach v1.6.1
+git clone https://github.com/ryysel/marusya-airplay.git
+cd marusya-airplay
+git switch --detach v1.6.2
 ```
 
 ## Установка и обновление

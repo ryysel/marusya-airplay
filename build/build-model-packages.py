@@ -15,6 +15,9 @@ results = []
 for model in ("capsula-2019", "mini-stock", "mini-a113x"):
     package = root / "packages" / model
     paths = [root / f for f in ("install.sh", "uninstall.sh", "LICENSE", "VERSION", "README.md", "docs/AUDIT_CANDIDATE.md")]
+    release_notes = root / "docs" / ("RELEASE_" + version.replace(".", "_") + ".md")
+    if release_notes.is_file():
+        paths.append(release_notes)
     paths.extend(sorted((root / "licenses").glob("*")))
     paths.append(package / "SHA256SUMS")
     for entry in (package / "SHA256SUMS").read_text().splitlines():
