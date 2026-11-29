@@ -1,7 +1,7 @@
 e1dd9b165138d8ae59f050c6b6abe98e075107b39dc7929021e29b06f1996df8  ./bin/capsula-led-media
 6ed1761cbc2c52b3f183ccf1b7cf53979c4aed9204fcd18ebe6d0ab9fc6d2a22  ./bin/capsula-ui
 8a9ac4999efe61ca7d84556fefeeb3e8facf005e48321aee6be3c6654b5ff3b0  ./bin/nqptp
-327ab0fcc92411e46fbf07b5be45d65914ceaf02712691f93d30989e55077a78  ./bin/shairport-sync
+9372ac70c41748b3df095130ce31bc69278df859c0591ca826d521bba9e044c4  ./bin/shairport-sync
 871d65c543cfda923d8502b92a58d4934c434aead8746d7b4a7f6dad66eb3dad  ./bin/upx
 fbd088b26fc06043e69012500be16fab6d883bdd1adf12ac0e8d9354858d37a9  ./etc/30-airplay.sh
 fefbe78974a9ca9b916c89764cbb14946572ea758e562c6f86e2034db7e83e3c  ./etc/apply-timing-profile.sh
@@ -34,9 +34,9 @@ abd6dfe6c51373ba342035a82ac70e07739ad659c61fc00bc813bbe527a532d4  ./src/capsula-
 e4327cf77a30bf6d9d2affa885d9e72ddb9add45a34a17e89a4b2951fb429c7a  ./src/capsula-ui/stock_stream.go
 dfe9f52a70921062fb8b85a239d5354bbae35cbcdbb32640fb21c052c234d0b4  ./src/ledctl.c
 0a83500390e6e2eaaa9080400640f354594f70b4c901e15fc30fcac827877dd6  ./src/receiver/README.md
-a1ca43d38358c7fc76ff589f54f6ec9d8ec23be6a91255c5a385fe330ea559e3  ./src/receiver/audio_pa.c
+62421f03da95fd1fcf75827a47bfe0a107e9accbfd5b0059aa6f27d38505f6ed  ./src/receiver/audio_pa.c
 7ed09c0a8867b8afb90f643852e2ed952e8eb8f519b748cec64dd565348ed201  ./src/receiver/big_startup_slew.h
-80ac5df5d4804eee84adb65b75118e61912b87a1fa44f83246ea65643e9debdb  ./src/receiver/capsula-audio-helpers.h
+e8740952bfc8d8b086c418041ae4afe088f5972e584c9422069d33dfd400c080  ./src/receiver/capsula-audio-helpers.h
 fa760be0f7315be43da504715bbbe62dd8e729afc5a490602aad7faaf835ec1c  ./src/receiver/capsula-media-control.c
 3b90729fd8dc126273e48faba4362bb1bf074224a5ab77314c24104ba68bba1c  ./src/receiver/capsula-startup-gate.h
 f5e0283c5abeeacc5ed564128a11300fda79a3524be87889e7dbbaeb6d156d36  ./src/receiver/player.c

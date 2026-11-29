@@ -12,9 +12,15 @@ static size_t capsula_start_bytes(unsigned rate, unsigned channels, unsigned wid
   return (size_t)fmax(1, ceil(seconds * rate)) * channels * width;
 }
 static int capsula_db_percent(double db) {
-  if (!isfinite(db) || db <= -30) return 0;
-  if (db >= 0) return 100;
-  return (int)lround(100.0 * (1.0 + db / 30.0));
+  if (!isfinite(db) || db <= -30.0) return 0;
+  if (db >= 0.0) return 100;
+  // Station-airplay rounds to a whole percent before rounding to its 6% grid.
+  long percent = lround(100.0 * pow((db + 30.0) / 30.0, 0.8));
+  long target = ((percent + 3) / 6) * 6;
+  return target > 100 ? 100 : (int)target;
+}
+static double capsula_sender_unit(int percent) {
+  return pow(percent / 100.0, 1.25);
 }
 static void capsula_meter(const void *buf, int samples, unsigned channels,
                            unsigned width) {

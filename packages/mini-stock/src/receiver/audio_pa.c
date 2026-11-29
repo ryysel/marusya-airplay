@@ -936,15 +936,16 @@ static void capsula_vol_reader_handle(int v) {
   if (v == capsula_last_sent)
     return; // our own echo, or an already reported value
   capsula_last_sent = v;
-  double unit = (double)v / 100.0;
+  double unit = capsula_sender_unit(v);
+  double db = v == 0 ? -144.0 : (unit - 1.0) * 30.0;
   pthread_rwlock_rdlock(&principal_conn_lock);
   rtsp_conn_info *conn = principal_conn;
   if (conn == NULL)
-    config.airplay_volume = (unit - 1.0) * 30.0;
+    config.airplay_volume = db;
   if ((conn != NULL) && (conn->airplay_type == ap_2)) {
     debug(2, "capsula volume: speaker %d -> sender unit volume %.3f", v, unit);
     pthread_mutex_lock(&conn->volume_control_mutex);
-    config.airplay_volume = (unit - 1.0) * 30.0;
+    config.airplay_volume = db;
     conn->own_airplay_volume = config.airplay_volume;
     pthread_mutex_unlock(&conn->volume_control_mutex);
     capsula_send_unit_volume(conn, unit);
