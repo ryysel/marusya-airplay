@@ -69,7 +69,7 @@ func TestMiniVUSmoothWave(t *testing.T) {
 	}
 	peak := h.columns[1]
 	h.frame(now.Add(80*time.Millisecond), 0)
-	if h.columns[1] <= peak*.8 || h.columns[1] >= peak {
+	if h.columns[1] <= peak*.65 || h.columns[1] >= peak {
 		t.Fatal("falling tail is not smooth", h.columns)
 	}
 	h.frame(now.Add(120*time.Millisecond), 0)
@@ -114,5 +114,35 @@ func TestMiniArbiterPacket(t *testing.T) {
 	frame[0] = 2
 	if _, err = miniArbiterPacket(frame, true); err == nil {
 		t.Fatal("invalid segment accepted")
+	}
+}
+
+// Dense sustained music must retain headroom for actual accents. The same
+// relative beat should be visible on a quieter master as on a loud one.
+func TestMiniVUSustainedMusic(t *testing.T) {
+	for _, base := range []float64{.04, .35, .65} {
+		var h miniVUHistory
+		now := time.Unix(100, 0)
+		for i := 0; i < 150; i++ {
+			h.frame(now, base)
+			now = now.Add(40 * time.Millisecond)
+		}
+		if h.bands != [4]int{1, 1, 1, 1} {
+			t.Fatalf("steady RMS %v, bands %v", base, h.bands)
+		}
+		for i := 0; i < 5; i++ {
+			h.frame(now, 1.45*base)
+			now = now.Add(40 * time.Millisecond)
+		}
+		if h.bands != [4]int{2, 2, 2, 2} {
+			t.Fatalf("accent at %v, bands %v", base, h.bands)
+		}
+		for i := 0; i < 10; i++ {
+			h.frame(now, base)
+			now = now.Add(40 * time.Millisecond)
+		}
+		if h.bands[0] == 2 || h.bands[1] == 2 {
+			t.Fatalf("accent latched at %v: %v", base, h.bands)
+		}
 	}
 }

@@ -50,6 +50,7 @@ type miniVUHistory struct {
 	samples [64]miniLevelSample
 	next    int
 	lastAt  time.Time
+	meanRMS float64
 	columns [4]float64
 	bands   [4]int
 }
@@ -97,19 +98,22 @@ func miniVUBand(previous int, level float64) int {
 	return previous
 }
 
-func (h *miniVUHistory) frame(now time.Time, level float64) [30]byte {
-	if math.IsNaN(level) || math.IsInf(level, 0) {
-		level = 0
+func (h *miniVUHistory) frame(now time.Time, rms float64) [30]byte {
+	if math.IsNaN(rms) || math.IsInf(rms, 0) {
+		rms = 0
 	}
-	// The ring envelope tends to stay near full-scale on mastered tracks.
-	// Expand its useful movement range instead of leaving all cells full.
-	level = math.Pow(math.Max(0, math.Min(1, level)), 2.2)
+	rms = math.Max(0, math.Min(1, rms))
 	dt := now.Sub(h.lastAt).Seconds()
 	if h.lastAt.IsZero() || dt <= 0 || dt > .5 {
-		*h = miniVUHistory{}
+		*h = miniVUHistory{meanRMS: rms}
 		dt = .04
 	}
 	h.lastAt = now
+	// A sustained note rests on the middle stroke. Only rises above the
+	// recent RMS open the outer strokes, even on heavily mastered tracks.
+	h.meanRMS += (rms - h.meanRMS) * (1 - math.Exp(-dt/1.2))
+	contrast := (rms - h.meanRMS) / math.Max(.012, h.meanRMS)
+	level := math.Max(0, math.Min(1, .24+2*contrast)) * math.Min(1, rms/.012)
 	h.samples[h.next] = miniLevelSample{now, level}
 	h.next = (h.next + 1) % len(h.samples)
 	var glyphs [4]byte
@@ -120,7 +124,7 @@ func (h *miniVUHistory) frame(now time.Time, level float64) [30]byte {
 		if i == 0 || i == len(glyphs)-1 {
 			target = .83 * h.delayedLevel(now, now.Add(-80*time.Millisecond))
 		}
-		tau := .22 // relaxed falling tail; quick but not instant attack
+		tau := .12 // release between closely spaced accents
 		if target > h.columns[i] {
 			tau = .045
 		}
@@ -202,22 +206,13 @@ func (d *miniDisplayVU) release(_ bool) {
 	d.history = miniVUHistory{}
 }
 
-func (d *miniDisplayVU) tick(now time.Time, active bool) {
+func (d *miniDisplayVU) tick(now time.Time, fresh bool, rms float64) {
 	if !miniHardware || now.Before(d.next) {
 		return
 	}
 	d.next = now.Add(35 * time.Millisecond)
 	_, enabled := os.Stat("/tmp/capsula-mini-display-vu")
-	if enabled != nil || miniBusy() || !active {
-		d.release(false)
-		return
-	}
-	fresh := false
-	if st, err := os.Stat("/tmp/capsula-airplay-level"); err == nil {
-		age := now.Sub(st.ModTime())
-		fresh = age >= -time.Second && age < 350*time.Millisecond
-	}
-	if !fresh {
+	if enabled != nil || miniBusy() || !fresh {
 		d.release(false)
 		return
 	}
@@ -227,7 +222,7 @@ func (d *miniDisplayVU) tick(now time.Time, active bool) {
 			return
 		}
 	}
-	if err := d.send(d.history.frame(now, beatEnvelope), true); err != nil {
+	if err := d.send(d.history.frame(now, rms), true); err != nil {
 		d.release(false)
 		d.next = now.Add(time.Second)
 	}

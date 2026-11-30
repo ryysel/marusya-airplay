@@ -472,7 +472,12 @@ func main() {
 			p := append([]rgb(nil), c.palette...)
 			c.Unlock()
 			panelSetStatus(active, p)
-			displayVU.tick(now, active && selection.started && cfg.Mode != "test")
+			var rms float64
+			var fresh bool
+			if active && selection.started && cfg.Mode != "test" {
+				rms, fresh = readPCMLevel(now)
+			}
+			displayVU.tick(now, fresh, rms)
 
 			// Manual test ignores session state and beat so the edited colours are
 			// exactly what the ring shows; saved channel gain still applies.
@@ -535,7 +540,7 @@ func main() {
 					shown[i][k] = old[i][k] + (target[i][k]-old[i][k])*t
 				}
 			}
-			scale := brightness(now.Hour()) * beatScale(now, cfg.Pulse) * cfg.Brightness
+			scale := brightness(now.Hour()) * beatScale(now, cfg.Pulse, rms) * cfg.Brightness
 			outputFrame(shown, scale)
 		}
 	}

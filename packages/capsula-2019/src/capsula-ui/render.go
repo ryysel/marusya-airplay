@@ -32,21 +32,34 @@ func envelopeStep(rms, reference, envelope, dt float64) (float64, float64) {
 	envelope += (target - envelope) * (1 - math.Exp(-dt/tau))
 	return reference, envelope
 }
-func beatScale(now time.Time, depth float64) float64 {
+
+// The ring and display share one fresh PCM sample, but use different dynamics.
+func readPCMLevel(now time.Time) (float64, bool) {
+	st, err := os.Stat("/tmp/capsula-airplay-level")
+	if err != nil {
+		return 0, false
+	}
+	age := now.Sub(st.ModTime())
+	if age < -time.Second || age >= 350*time.Millisecond {
+		return 0, false
+	}
+	data, err := os.ReadFile("/tmp/capsula-airplay-level")
+	if err != nil {
+		return 0, false
+	}
+	var rms float64
+	if _, err := fmt.Sscan(string(data), &rms); err != nil || math.IsNaN(rms) || math.IsInf(rms, 0) || rms < 0 {
+		return 0, false
+	}
+	return rms, true
+}
+
+func beatScale(now time.Time, depth, rms float64) float64 {
 	dt := now.Sub(beatLast).Seconds()
 	if beatLast.IsZero() || dt > 1 {
 		dt = .04
 	}
 	beatLast = now
-	rms := 0.0
-	if st, err := os.Stat("/tmp/capsula-airplay-level"); err == nil && now.Sub(st.ModTime()) < 350*time.Millisecond {
-		if b, err := os.ReadFile("/tmp/capsula-airplay-level"); err == nil {
-			fmt.Sscanf(string(b), "%f", &rms)
-		}
-	}
-	if math.IsNaN(rms) || math.IsInf(rms, 0) {
-		rms = 0
-	}
 	beatReference, beatEnvelope = envelopeStep(rms, beatReference, beatEnvelope, dt)
 	panelSetLevel(beatEnvelope)
 	return (1 - depth) + depth*beatEnvelope
