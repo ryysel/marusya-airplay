@@ -46,14 +46,14 @@ func TestMiniVUHorizontalGlyphs(t *testing.T) {
 func TestMiniVUHistory(t *testing.T) {
 	now := time.Unix(100, 0)
 	var h miniVUHistory
-	if got := h.frame(now, 0); got != [30]byte{} {
+	if got := h.frame(now, 0, false); got != [30]byte{} {
 		t.Fatal("silent frame")
 	}
-	h.frame(now.Add(40*time.Millisecond), 1)
+	h.frame(now.Add(40*time.Millisecond), 1, false)
 	if level := h.delayedLevel(now.Add(40*time.Millisecond), now.Add(20*time.Millisecond)); math.Abs(level-.5) > 1e-9 {
 		t.Fatal("history does not interpolate real samples", level)
 	}
-	if got := h.frame(now.Add(2*time.Second), 0); got != [30]byte{} {
+	if got := h.frame(now.Add(2*time.Second), 0, false); got != [30]byte{} {
 		t.Fatal("stale level lit display")
 	}
 }
@@ -61,23 +61,23 @@ func TestMiniVUHistory(t *testing.T) {
 func TestMiniVUSmoothWave(t *testing.T) {
 	now := time.Unix(100, 0)
 	var h miniVUHistory
-	h.frame(now, 0)
-	got := h.frame(now.Add(40*time.Millisecond), 1)
+	h.frame(now, 0, false)
+	got := h.frame(now.Add(40*time.Millisecond), 1, false)
 	want := miniSegmentFrame([4]byte{0, 0x49, 0x49, 0}, [2]byte{})
 	if got != want {
 		t.Fatal("wave did not start with a symmetric inner accent")
 	}
 	peak := h.columns[1]
-	h.frame(now.Add(80*time.Millisecond), 0)
+	h.frame(now.Add(80*time.Millisecond), 0, false)
 	if h.columns[1] <= peak*.65 || h.columns[1] >= peak {
 		t.Fatal("falling tail is not smooth", h.columns)
 	}
-	h.frame(now.Add(120*time.Millisecond), 0)
+	h.frame(now.Add(120*time.Millisecond), 0, false)
 	if h.columns[0] <= 0 || h.columns[0] != h.columns[3] || h.columns[1] != h.columns[2] {
 		t.Fatal("pulse did not travel symmetrically from the centre", h.columns)
 	}
 	for i := 4; i < 90; i++ {
-		frame := h.frame(now.Add(time.Duration(i)*40*time.Millisecond), 0)
+		frame := h.frame(now.Add(time.Duration(i)*40*time.Millisecond), 0, false)
 		if i == 89 && frame != [30]byte{} {
 			t.Fatal("tail did not settle to silence")
 		}
@@ -98,7 +98,7 @@ func TestMiniVUHysteresis(t *testing.T) {
 
 func TestMiniArbiterPacket(t *testing.T) {
 	frame := miniSegmentFrame([4]byte{8, 28, 92, 127}, [2]byte{})
-	p, err := miniArbiterPacket(frame, true)
+	p, err := miniArbiterPacket(frame, true, false)
 	if err != nil || string(p[:4]) != "CDV1" || p[4] != 1 {
 		t.Fatal("bad arbiter packet")
 	}
@@ -107,12 +107,12 @@ func TestMiniArbiterPacket(t *testing.T) {
 			t.Fatal("segment order changed")
 		}
 	}
-	p, err = miniArbiterPacket([30]byte{}, false)
+	p, err = miniArbiterPacket([30]byte{}, false, false)
 	if err != nil || p[4] != 0 {
 		t.Fatal("native release lost")
 	}
 	frame[0] = 2
-	if _, err = miniArbiterPacket(frame, true); err == nil {
+	if _, err = miniArbiterPacket(frame, true, false); err == nil {
 		t.Fatal("invalid segment accepted")
 	}
 }
@@ -124,25 +124,68 @@ func TestMiniVUSustainedMusic(t *testing.T) {
 		var h miniVUHistory
 		now := time.Unix(100, 0)
 		for i := 0; i < 150; i++ {
-			h.frame(now, base)
+			h.frame(now, base, false)
 			now = now.Add(40 * time.Millisecond)
 		}
 		if h.bands != [4]int{1, 1, 1, 1} {
 			t.Fatalf("steady RMS %v, bands %v", base, h.bands)
 		}
 		for i := 0; i < 5; i++ {
-			h.frame(now, 1.45*base)
+			h.frame(now, 1.45*base, false)
 			now = now.Add(40 * time.Millisecond)
 		}
 		if h.bands != [4]int{2, 2, 2, 2} {
 			t.Fatalf("accent at %v, bands %v", base, h.bands)
 		}
 		for i := 0; i < 10; i++ {
-			h.frame(now, base)
+			h.frame(now, base, false)
 			now = now.Add(40 * time.Millisecond)
 		}
 		if h.bands[0] == 2 || h.bands[1] == 2 {
 			t.Fatalf("accent latched at %v: %v", base, h.bands)
 		}
+	}
+}
+
+func TestMiniSegmentLevels(t *testing.T) {
+	var h miniVUHistory
+	now := time.Unix(100, 0)
+	h.frame(now, 0, true)
+	var peak [30]byte
+	for i := 1; i <= 6; i++ {
+		peak = h.frame(now.Add(time.Duration(i)*40*time.Millisecond), .7, true)
+		for digit, start := range miniDigitStart {
+			mid, top, bottom := peak[miniClockMap[start+6]], peak[miniClockMap[start]], peak[miniClockMap[start+3]]
+			if mid < top || top < bottom {
+				t.Fatalf("display row order: %d/%d/%d", mid, top, bottom)
+			}
+			mirror := miniDigitStart[3-digit]
+			for seg := 0; seg < 7; seg++ {
+				v := peak[miniClockMap[start+seg]]
+				if v != peak[miniClockMap[mirror+seg]] || (seg != 0 && seg != 3 && seg != 6 && v != 0) {
+					t.Fatal("wave geometry")
+				}
+			}
+		}
+		if i == 1 {
+			start := miniDigitStart[1]
+			top, bottom := peak[miniClockMap[start]], peak[miniClockMap[start+3]]
+			if !(bottom > 0 && bottom < top && top < 255) || peak[miniClockMap[6]] != 0 {
+				t.Fatalf("first accent: %v", peak)
+			}
+		}
+	}
+	if peak[miniClockMap[0]] == 0 {
+		t.Fatal("outer accents never reached edges")
+	}
+	p, err := miniArbiterPacket(peak, true, true)
+	if err != nil || string(p[:4]) != "CDV2" || p[4] != 1 || string(p[8:38]) != string(peak[:]) {
+		t.Fatal("graded payload lost")
+	}
+	for i := 7; i <= 60; i++ {
+		peak = h.frame(now.Add(time.Duration(i)*40*time.Millisecond), 0, true)
+	}
+	if peak != [30]byte{} {
+		t.Fatal("silence did not fade out")
 	}
 }

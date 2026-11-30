@@ -21,3 +21,9 @@ clock overrides, unchanged native-priority count and zero driver errors.
 Full voice/volume tour, long-duration behaviour and clean-device install
 still require qualification. The earlier boolean-intensity revision failed
 live testing and is NOT the shipped adapter.
+
+CDV2 datagrams carry 30 relative intensities (0..255) at offsets 8..37.
+The adapter multiplies each intensity by the most recent native peak and
+rounds to the nearest hardware step. CDV1 flags 0/1 still mean off/full.
+The UI selects CDV2 only when the fresh status heartbeat advertises it.
+Both formats share the same native priority, release and 400 ms expiry.

@@ -5,6 +5,7 @@ package main
 // The stock display is four seven-segment cells, with two colon channels.
 // Opt in for this boot only: /tmp/capsula-mini-display-vu.
 import (
+	"bytes"
 	"fmt"
 	"math"
 	"net"
@@ -98,7 +99,13 @@ func miniVUBand(previous int, level float64) int {
 	return previous
 }
 
-func (h *miniVUHistory) frame(now time.Time, rms float64) [30]byte {
+// Smoothly bring each horizontal stroke into view across its own level range.
+func miniStroke(level, start, full float64) byte {
+	t := math.Max(0, math.Min(1, (level-start)/(full-start)))
+	return byte(math.Round(255 * t * t * (3 - 2*t)))
+}
+
+func (h *miniVUHistory) frame(now time.Time, rms float64, graded bool) [30]byte {
 	if math.IsNaN(rms) || math.IsInf(rms, 0) {
 		rms = 0
 	}
@@ -117,7 +124,8 @@ func (h *miniVUHistory) frame(now time.Time, rms float64) [30]byte {
 	h.samples[h.next] = miniLevelSample{now, level}
 	h.next = (h.next + 1) % len(h.samples)
 	var glyphs [4]byte
-	for i := range glyphs {
+	var levels [30]byte
+	for i, digit := range miniDigitStart {
 		// The inner pair responds first. Outer accents follow the same real
 		// envelope with a small delay, not an independent animation clock.
 		target := level
@@ -129,8 +137,18 @@ func (h *miniVUHistory) frame(now time.Time, rms float64) [30]byte {
 			tau = .045
 		}
 		h.columns[i] += (target - h.columns[i]) * (1 - math.Exp(-dt/tau))
-		h.bands[i] = miniVUBand(h.bands[i], h.columns[i])
-		glyphs[i] = miniVUMasks[h.bands[i]]
+		if graded {
+			col := h.columns[i]
+			levels[miniClockMap[digit+6]] = miniStroke(col, .015, .32) // middle
+			levels[miniClockMap[digit]] = miniStroke(col, .26, .82)    // top
+			levels[miniClockMap[digit+3]] = miniStroke(col, .38, .94)  // bottom
+		} else {
+			h.bands[i] = miniVUBand(h.bands[i], h.columns[i])
+			glyphs[i] = miniVUMasks[h.bands[i]]
+		}
+	}
+	if graded {
+		return levels
 	}
 	return miniSegmentFrame(glyphs, [2]byte{})
 }
@@ -141,6 +159,7 @@ type miniDisplayVU struct {
 	conn    *net.UnixConn
 	history miniVUHistory
 	open    bool
+	graded  bool
 	next    time.Time
 }
 
@@ -158,22 +177,31 @@ func (d *miniDisplayVU) acquire() error {
 	if age < -time.Second || age > 3*time.Second {
 		return fmt.Errorf("native display arbiter heartbeat stale")
 	}
+	banner, err := os.ReadFile(miniArbiterStatus)
+	if err != nil {
+		return err
+	}
 	conn, err := net.DialUnix("unixgram", nil, &net.UnixAddr{Name: miniArbiterSocket, Net: "unixgram"})
 	if err != nil {
 		return err
 	}
 	d.conn, d.open = conn, true
+	d.graded = bytes.HasPrefix(banner, []byte("CDV2 ready=1 "))
 	return nil
 }
 
-func miniArbiterPacket(frame [30]byte, active bool) ([40]byte, error) {
+func miniArbiterPacket(frame [30]byte, active, graded bool) ([40]byte, error) {
 	var out [40]byte
-	copy(out[:4], "CDV1")
+	if graded {
+		copy(out[:4], "CDV2")
+	} else {
+		copy(out[:4], "CDV1")
+	}
 	if active {
 		out[4] = 1
 	}
 	for i, on := range frame {
-		if on > 1 {
+		if !graded && on > 1 {
 			return [40]byte{}, fmt.Errorf("invalid display segment")
 		}
 		out[8+i] = on
@@ -185,7 +213,7 @@ func (d *miniDisplayVU) send(frame [30]byte, active bool) error {
 	if d.conn == nil {
 		return fmt.Errorf("native display arbiter disconnected")
 	}
-	packet, err := miniArbiterPacket(frame, active)
+	packet, err := miniArbiterPacket(frame, active, d.graded)
 	if err != nil {
 		return err
 	}
@@ -222,7 +250,7 @@ func (d *miniDisplayVU) tick(now time.Time, fresh bool, rms float64) {
 			return
 		}
 	}
-	if err := d.send(d.history.frame(now, rms), true); err != nil {
+	if err := d.send(d.history.frame(now, rms, d.graded), true); err != nil {
 		d.release(false)
 		d.next = now.Add(time.Second)
 	}

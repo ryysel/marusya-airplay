@@ -25,11 +25,17 @@ struct cda_policy {
 
 static int cda_receive(struct cda_policy *s, const unsigned char *p,
                        unsigned length, uint64_t now) {
-  if (length != CDA_PACKET_SIZE || memcmp(p,"CDV1",4) ||
+  if (length != CDA_PACKET_SIZE ||
       p[4] > 1 || p[5] || p[6] || p[7] || p[38] || p[39])
     return 0;
-  for (unsigned i=0;i<30;i++) if (p[8+i]>1) return 0;
-  memcpy(s->frame,p+8,30);
+  if (!memcmp(p,"CDV2",4)) {
+    memcpy(s->frame,p+8,CDA_COUNT); /* fractions of the native peak: 0..255 */
+  } else if (!memcmp(p,"CDV1",4)) {
+    for (unsigned i=0;i<CDA_COUNT;i++) if (p[8+i]>1) return 0;
+    for (unsigned i=0;i<CDA_COUNT;i++) s->frame[i]=p[8+i] ? 255 : 0;
+  } else {
+    return 0;
+  }
   s->received=now;
   s->leased=p[4];
   return 1;
@@ -70,7 +76,7 @@ static void cda_output(struct cda_policy *s, unsigned char out[60], uint64_t now
   int active=cda_active(s,now);
   unsigned char brightness=cda_peak(s);
   if (active) for (unsigned i=0;i<30;i++)
-    out[i*2]=s->frame[i] ? brightness : 0;
+    out[i*2]=(unsigned char)((s->frame[i]*brightness+127)/255);
   s->painted=active;
 }
 #endif

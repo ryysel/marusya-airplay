@@ -81,7 +81,7 @@ static void recorded_flashlight_regression(void) {
       for (unsigned bit=0;bit<7;bit++)
         test.native[cda_map[cda_starts[digit]+bit]*2]=((glyphs[digit]>>bit)&1)?ramp[step]:0;
     test.native[cda_map[14]*2]=test.native[cda_map[15]*2]=ramp[step];
-    for(unsigned i=0;i<30;i++)test.frame[i]=(unsigned char)(i%2);
+    for(unsigned i=0;i<30;i++)test.frame[i]=(i%2) ? 255 : 0;
     assert(cda_clock_at(test.native,&reference));
     unsigned char output[60];
     cda_output(&test,output,1001);
@@ -93,8 +93,33 @@ static void recorded_flashlight_regression(void) {
     assert(!memcmp(output,test.native,60));
   }
 }
+static void graded_segments(void) {
+  struct cda_policy policy={0};
+  unsigned char packet[CDA_PACKET_SIZE]="CDV2";
+  unsigned char output[60];
+  packet[4]=1;
+  const unsigned char levels[]={0,64,128,192,255};
+  for (unsigned i=0;i<CDA_COUNT;i++) {
+    packet[8+i]=levels[i%sizeof(levels)];
+    policy.native[2*i+1]=(unsigned char)(200+i);
+  }
+  assert(cda_receive(&policy,packet,sizeof(packet),1000));
+  for (unsigned peak=0;peak<=255;peak++) {
+    policy.native[0]=(unsigned char)peak;
+    cda_output(&policy,output,1001);
+    for (unsigned i=0;i<CDA_COUNT;i++) {
+      assert(output[2*i]==(packet[8+i]*peak+127)/255);
+      assert(output[2*i]<=peak && output[2*i+1]==policy.native[2*i+1]);
+    }
+  }
+  policy.priority_until=2000;
+  cda_output(&policy,output,1500); assert(!memcmp(output,policy.native,60));
+  packet[4]=0; assert(cda_receive(&policy,packet,sizeof(packet),2001));
+  cda_output(&policy,output,2002); assert(!memcmp(output,policy.native,60));
+}
 int main(void) {
   recorded_flashlight_regression();
+  graded_segments();
   setenv("CAPSULA_DISPLAY_ARBITER","1",1);
   unsigned char native[60],vu[30];
   clock_frame(native,75);

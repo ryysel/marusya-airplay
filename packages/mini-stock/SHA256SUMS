@@ -1,6 +1,6 @@
 293873708141b748118a5133b4ecd64e5c5d6ccaf39e48844252ddcd08c9db3b  ./bin/capsula-airplay-keys
-d416f25bca6e58ec6ceddd5f9e6d458d4e88c6a84d7f9d566bd05082e54b1e6a  ./bin/capsula-ui
-190dd13fff1c9b1601459df1a62cfc704d750371f35c0a991f4f1a7de7c01283  ./bin/libcapsula-display-arbiter.so
+ca036d1062185a770fc7897d5d76b383e8d4e746b0dee01a1d211e5c88f2e1a9  ./bin/capsula-ui
+35d109b1cf1e20ca8f7150965d32987148221dad60fe632c2e31d897835cb466  ./bin/libcapsula-display-arbiter.so
 7581f2a9879fcd79db160f57889e80c912cad564edcf446bb3d0d06394c57e67  ./bin/libuuid.so.1.3.0
 8a9ac4999efe61ca7d84556fefeeb3e8facf005e48321aee6be3c6654b5ff3b0  ./bin/nqptp
 ca96abeecde587a2ac4119d3ab5762734eb4a22ae6f25918626feb754e5c187f  ./bin/shairport-sync
@@ -17,10 +17,10 @@ bbebbc743ea51e7a6efc6c1fa9cc14ee70ba174878a707eba962bdd8bdd6cc1d  ./install.sh
 cb9940761c3cf48df7dac214335114a32eb9d780bb774239b557540c7235f201  ./src/BUILD.md
 fc3fc91ae1fb7d4bbf0512fc1b626d18148cfd741817db8d79e46f66eedf7d69  ./src/capsula-airplay-keys.c
 f4ce806be611e4cf9614ef04effff2245bacc5eb76f4172f50635df25b92cab9  ./src/capsula-airplay-ring.c
-3fe43e397f260ff32e6008791477d765626e4cdfa31a4cb5ad2d840158921658  ./src/display-arbiter/display_arbiter.c
-2833852ada7c0e302c5f121f32f5709d180c5d85004e80409d3b4bfdcc9fa734  ./src/display-arbiter/display_arbiter_policy.h
+45c08cdaca619f801909613852e4427e44bdcb5db25c4003015b34c4c092a902  ./src/display-arbiter/display_arbiter.c
+2d96e705bc27ce58dd992b9d391518d40dead03c54d31025cdf657845e5933a7  ./src/display-arbiter/display_arbiter_policy.h
 c8168487636b7c6c35618677e460450f7346db21a1051153dcb85c39d576a084  ./src/display-arbiter/launcher-block.sh
-71617e3fb01cd4d48e64f1871d7252799e4bb7523fbb08412d47371c0a7b86f9  ./src/display-arbiter/test_display_arbiter.c
+e5c3d777fadbd68ccf83915faf026b26099684afae594baeb4edd0a0faf568b5  ./src/display-arbiter/test_display_arbiter.c
 0a83500390e6e2eaaa9080400640f354594f70b4c901e15fc30fcac827877dd6  ./src/receiver/README.md
 62421f03da95fd1fcf75827a47bfe0a107e9accbfd5b0059aa6f27d38505f6ed  ./src/receiver/audio_pa.c
 e8740952bfc8d8b086c418041ae4afe088f5972e584c9422069d33dfd400c080  ./src/receiver/capsula-audio-helpers.h

@@ -95,7 +95,7 @@ static void status_write(uint64_t now) {
   int fd=open(stage,O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC|O_NOFOLLOW,0600);
   if (fd<0) return;
   int n=snprintf(text,sizeof(text),
-    "CDV1 ready=1 active=%d native_peak=%u clock_redraws=%lu overrides=%lu native_priority=%lu writes=%lu errors=%lu\n",
+    "CDV2 ready=1 active=%d native_peak=%u clock_redraws=%lu overrides=%lu native_priority=%lu writes=%lu errors=%lu\n",
     cda_active(&state,now),cda_peak(&state),clock_redraws,replacements,native_priority,writes,errors);
   if (n>0 && (size_t)n<sizeof(text) && write(fd,text,(size_t)n)==n && rename(stage,CDA_STATUS)==0) {
 #ifndef CDA_TEST
