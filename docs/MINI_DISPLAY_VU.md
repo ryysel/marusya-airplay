@@ -16,7 +16,7 @@ No loaded adapter means stock clock until the manual reboot.
 Ordinary upgrades preserve the display preference; --clock disables.
 Owner accepted waveform, clock restoration and flashlight auto-brightness.
 
-With the graded Mini display adapter, the middle, top and bottom strokes
+From v1.6.4, with the graded Mini display adapter, the middle, top and bottom strokes
 fade over different ranges of the same PCM envelope. The outer pair still
 lags the inner pair by 80 ms. Each segment's level is relative to the latest
 stock clock brightness. With very low auto-brightness fewer steps are visible.
