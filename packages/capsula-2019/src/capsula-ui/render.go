@@ -2,12 +2,10 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"fmt"
 	"math"
 	"os"
-	"os/exec"
 	"runtime"
 	"strings"
 	"sync"
@@ -205,46 +203,24 @@ func closeMini() {
 // One bounded streaming reader replaces two repeated 4-MiB log snapshots.
 // Never print stock lines: they may contain credentials.
 func (c *companion) miniLogs(ctx context.Context) {
-	for ctx.Err() == nil {
-		cmd := exec.CommandContext(ctx, "logread", "-f")
-		out, err := cmd.StdoutPipe()
-		if err != nil {
+	followStock(ctx, func(line string) {
+		volume := strings.Contains(line, "OnVolumeChangedEvent:")
+		start := strings.Contains(line, "=> PHRASE_IN_PROGRESS") || strings.Contains(line, "SPEECH: start")
+		done := strings.Contains(line, "onSpeechPlaybackFinished") || strings.Contains(line, "=> WAITING_FOR_KEYWORD")
+		if !volume && !start && !done {
 			return
 		}
-		if err = cmd.Start(); err != nil {
-			return
+		miniLock.Lock()
+		if volume {
+			miniQuiet = time.Now().Add(1800 * time.Millisecond)
 		}
-		scan := bufio.NewScanner(out)
-		scan.Buffer(make([]byte, 4096), 65536)
-		for scan.Scan() {
-			line := scan.Text()
-			volume := strings.Contains(line, "OnVolumeChangedEvent:")
-			start := strings.Contains(line, "=> PHRASE_IN_PROGRESS") || strings.Contains(line, "SPEECH: start")
-			done := strings.Contains(line, "onSpeechPlaybackFinished") || strings.Contains(line, "=> WAITING_FOR_KEYWORD")
-			if !volume && !start && !done {
-				continue
-			}
-			miniLock.Lock()
-			if volume {
-				miniQuiet = time.Now().Add(1800 * time.Millisecond)
-			}
-			if start {
-				miniSpeaking = true
-				miniSpeechAt = time.Now()
-			}
-			if done {
-				miniSpeaking = false
-			}
-			miniLock.Unlock()
+		if start {
+			miniSpeaking = true
+			miniSpeechAt = time.Now()
 		}
-		if ctx.Err() == nil && cmd.Process != nil {
-			cmd.Process.Kill()
+		if done {
+			miniSpeaking = false
 		}
-		cmd.Wait()
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(time.Second):
-		}
-	}
+		miniLock.Unlock()
+	})
 }

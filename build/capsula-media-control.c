@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MIT
  */
 #include "rtsp.h"
+#include "remote/remote.h"
 #include "ap2_event_receiver.h"
 #include <errno.h>
 #include <pthread.h>
@@ -59,15 +60,21 @@ static void *control_loop(void *unused) {
         struct timeval timeout = { .tv_sec = 1 };
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout));
         setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof(timeout));
-        char command[32] = {0};
+        char command[64] = {0};
         ssize_t n = recv(fd, command, sizeof(command)-1, MSG_TRUNC);
-        char session[32];
+        char session[32], owner[32] = "";
         const char *reply = "invalid";
         if (n > 0 && n < (ssize_t)sizeof(command)) {
+            // A voice action carries the session observed at wake-up. Compare
+            // it while holding the same lock that protects the actual send.
+            char *target = strchr(command, '@');
+            if (target) *target++ = '\0';
             int cmd = -1;
-            if (!strcmp(command, "play")) cmd = 0;
-            if (!strcmp(command, "pause")) cmd = 1;
-            if (!strcmp(command, "toggle")) cmd = 2;
+            if (!strcmp(command, "play")) cmd = rcsc_play;
+            if (!strcmp(command, "pause")) cmd = rcsc_pause;
+            if (!strcmp(command, "toggle")) cmd = rcsc_play_pause;
+            if (!strcmp(command, "next")) cmd = rcsc_next_item;
+            if (!strcmp(command, "previous")) cmd = rcsc_previous_item;
             pthread_rwlock_rdlock(&principal_conn_lock);
             rtsp_conn_info *conn = principal_conn;
             int active = conn && conn->airplay_type == ap_2;
@@ -76,7 +83,11 @@ static void *control_loop(void *unused) {
                 active = conn->event_channel_fd > 0;
                 pthread_mutex_unlock(&conn->event_sender_mutex);
             }
-            if (!strcmp(command, "session")) {
+            if (active)
+                snprintf(owner, sizeof(owner), "v%d:%d", (int)getpid(), conn->connection_number);
+            if (!strcmp(command, "voice-session")) {
+                reply = active ? owner : "idle";
+            } else if (!strcmp(command, "session")) {
                 reply = "idle";
                 if (conn && conn->airplay_type == ap_2) {
                     snprintf(session, sizeof(session), "selected:%d", conn->connection_number);
@@ -86,7 +97,7 @@ static void *control_loop(void *unused) {
                 reply = active ? "active" : "idle";
             } else if (cmd >= 0) {
                 reply = "idle";
-                if (active) {
+                if (active && (!target || !strcmp(owner, target))) {
                     ssize_t result = ap2_event_send_simple_modern_media_remote_command(conn, cmd);
                     reply = result > 0 ? "sent" : "failed";
                 }

@@ -22,8 +22,11 @@ func followStock(ctx context.Context, consume func(string)) {
 		}
 		scan := bufio.NewScanner(out)
 		scan.Buffer(make([]byte, 4096), 65536)
+		var voice voiceTransport
 		for scan.Scan() {
-			consume(scan.Text())
+			line := scan.Text()
+			voice.observe(line, time.Now(), control)
+			consume(line)
 		}
 		if ctx.Err() == nil && cmd.Process != nil {
 			cmd.Process.Kill()
